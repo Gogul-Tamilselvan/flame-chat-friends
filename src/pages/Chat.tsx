@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useRef } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -84,7 +83,9 @@ export default function Chat() {
   }, [groupMessages, privateMessages, activeTab]);
   
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (messagesEndRef.current) {
+      messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
+    }
   };
   
   const handleUserClick = (userId: string) => {
@@ -98,6 +99,12 @@ export default function Chat() {
       if (user) {
         setPrivateChatUser(user);
         setActiveTab("private");
+      } else {
+        toast({
+          title: "Error",
+          description: "User not found for private chat",
+          variant: "destructive",
+        });
       }
     } catch (error) {
       console.error("Error fetching user for private chat:", error);
