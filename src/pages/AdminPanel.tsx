@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -8,14 +7,17 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { getActiveUsers } from "@/lib/chat-service";
+import { getActiveUsers, createChatRoom } from "@/lib/chat-service";
 import { UserProfile } from "@/contexts/AuthContext";
-import { LogOut, Users, MessageSquare } from "lucide-react";
+import { LogOut, Users, MessageSquare, PlusCircle } from "lucide-react";
 
 export default function AdminPanel() {
   const { currentUser, userProfile, logout, isAdmin } = useAuth();
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [loading, setLoading] = useState(true);
+  const [roomName, setRoomName] = useState("");
+  const [showRoomModal, setShowRoomModal] = useState(false);
+  const [newRoomName, setNewRoomName] = useState("");
 
   // Redirect if user is not logged in or not an admin
   if (!currentUser) {
@@ -52,6 +54,23 @@ export default function AdminPanel() {
     } catch (error) {
       console.error("Error logging out:", error);
     }
+  };
+
+  const handleCreateRoom = async () => {
+    if (!newRoomName) return; // If room name is empty, do nothing
+
+    try {
+      await createChatRoom(newRoomName); // Create room in Firebase
+      setNewRoomName(""); // Clear the room name
+      setShowRoomModal(false); // Close modal
+    } catch (error) {
+      console.error("Error creating room:", error);
+    }
+  };
+
+  const handleAddUserToRoom = (roomId: string) => {
+    // Logic to add a user to a chat room by roomId
+    console.log(`Adding user to room: ${roomId}`);
   };
 
   return (
@@ -129,6 +148,47 @@ export default function AdminPanel() {
           </Card>
         </div>
         
+        <div className="flex justify-between">
+          <Button
+            variant="primary"
+            className="w-full sm:w-48"
+            onClick={() => setShowRoomModal(true)}
+          >
+            <PlusCircle className="h-5 w-5 mr-2" /> Create Chat Room
+          </Button>
+          
+          {/* Option to Add Users to a Room */}
+          <Button
+            variant="outline"
+            className="w-full sm:w-48"
+            onClick={() => alert("Adding users to a room (functionality not implemented yet).")}
+          >
+            Add Users to Room
+          </Button>
+        </div>
+        
+        {showRoomModal && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center">
+            <div className="bg-white p-6 rounded-lg w-96">
+              <h2 className="text-xl font-semibold mb-4">Create Chat Room</h2>
+              <input
+                type="text"
+                placeholder="Room Name"
+                className="w-full px-4 py-2 border border-gray-300 rounded mb-4"
+                value={newRoomName}
+                onChange={(e) => setNewRoomName(e.target.value)}
+              />
+              <div className="flex justify-between">
+                <Button variant="outline" onClick={() => setShowRoomModal(false)}>
+                  Cancel
+                </Button>
+                <Button onClick={handleCreateRoom}>Create Room</Button>
+              </div>
+            </div>
+          </div>
+        )}
+        
+        {/* Tab Content */}
         <Tabs defaultValue="users">
           <TabsList>
             <TabsTrigger value="users">Users</TabsTrigger>
