@@ -1,6 +1,6 @@
 
 import { useState, useEffect, useRef } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -33,6 +33,7 @@ export default function Chat() {
   const [activeUsers, setActiveUsers] = useState<UserProfileType[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
+  const navigate = useNavigate();
   
   // Moving conditional returns after all hooks have been initialized
   // to prevent React hook errors
@@ -144,8 +145,13 @@ export default function Chat() {
   // Add new function to handle profile click
   const handleProfileClick = () => {
     if (currentUser) {
-      window.location.href = `/profile/${currentUser.uid}`;
+      navigate(`/profile/${currentUser.uid}`);
     }
+  };
+  
+  // Handle admin dashboard navigation
+  const handleAdminClick = () => {
+    navigate('/admin');
   };
   
   // Redirect if user is not logged in or doesn't have a profile
@@ -173,26 +179,28 @@ export default function Chat() {
               <Button 
                 variant="outline" 
                 size="sm"
-                onClick={() => window.location.href = '/admin'}
+                onClick={handleAdminClick}
               >
                 Admin Dashboard
               </Button>
             )}
             
             {friendRequestCount > 0 && (
-              <Button 
-                variant="ghost" 
-                size="icon" 
-                onClick={() => toast({
-                  title: "Friend Requests",
-                  description: "Click on a user's profile to respond to friend requests",
-                })}
-              >
-                <Bell className="h-5 w-5" />
-                <Badge className="absolute -top-1 -right-1 p-1 min-w-[18px] min-h-[18px] flex items-center justify-center">
-                  {friendRequestCount}
-                </Badge>
-              </Button>
+              <div className="relative">
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  onClick={() => toast({
+                    title: "Friend Requests",
+                    description: "Click on a user's profile to respond to friend requests",
+                  })}
+                >
+                  <Bell className="h-5 w-5" />
+                  <Badge className="absolute -top-1 -right-1 p-1 min-w-[18px] min-h-[18px] flex items-center justify-center">
+                    {friendRequestCount}
+                  </Badge>
+                </Button>
+              </div>
             )}
             
             <div className="flex items-center gap-2">
