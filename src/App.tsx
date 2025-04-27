@@ -8,6 +8,7 @@ import Chat from "./pages/Chat";
 import ProfileSetup from "./pages/ProfileSetup";
 import AdminPanel from "./pages/AdminPanel";
 import NotFound from "./pages/NotFound";
+import UserProfile from "./pages/UserProfile";
 
 // Create query client instance for react-query
 const queryClient = new QueryClient();
@@ -33,6 +34,7 @@ const App = () => (
             
             {/* Admin panel route */}
             <Route path="/admin" element={<AdminPanel />} />
+            <Route path="/profile/:id" element={<UserProfile />} />
             
             {/* Fallback route for non-existent pages */}
             <Route path="*" element={<NotFound />} />

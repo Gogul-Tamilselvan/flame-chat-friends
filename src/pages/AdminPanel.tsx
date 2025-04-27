@@ -1,6 +1,5 @@
-
 import { useState, useEffect } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -12,6 +11,14 @@ import { getActiveUsers, createChatRoom } from "@/lib/chat-service";
 import { UserProfile } from "@/contexts/AuthContext";
 import { LogOut, Users, MessageSquare, PlusCircle } from "lucide-react";
 
+interface ChatRoom {
+  id: string;
+  name: string;
+  createdBy: string;
+  createdAt: any;
+  members: string[];
+}
+
 export default function AdminPanel() {
   const { currentUser, userProfile, logout, isAdmin } = useAuth();
   const [users, setUsers] = useState<UserProfile[]>([]);
@@ -19,6 +26,9 @@ export default function AdminPanel() {
   const [roomName, setRoomName] = useState("");
   const [showRoomModal, setShowRoomModal] = useState(false);
   const [newRoomName, setNewRoomName] = useState("");
+  const [rooms, setRooms] = useState<ChatRoom[]>([]);
+  const [selectedRoom, setSelectedRoom] = useState<ChatRoom | null>(null);
+  const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
 
   // Redirect if user is not logged in or not an admin
   if (!currentUser) {
@@ -74,6 +84,23 @@ export default function AdminPanel() {
     console.log(`Adding user to room: ${roomId}`);
   };
 
+  const handleAddUsersToRoom = async () => {
+    if (!selectedRoom || selectedUsers.length === 0) return;
+    try {
+      // Logic to add users to room would go here
+      // Reset selection
+      setSelectedUsers([]);
+      setSelectedRoom(null);
+    } catch (error) {
+      console.error("Error adding users to room:", error);
+    }
+  };
+
+  const navigateToRoom = (roomId: string) => {
+    // Navigate to room chat
+    window.location.href = `/chat?room=${roomId}`;
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-r from-gray-50 to-gray-100">
       {/* Header */}
@@ -85,16 +112,29 @@ export default function AdminPanel() {
           </div>
           
           <div className="flex items-center gap-3">
+            <Link to="/chat" className="flex items-center gap-2">
+              <Button variant="outline" size="sm">
+                <MessageSquare className="h-4 w-4 mr-2" />
+                Chat Rooms
+              </Button>
+            </Link>
+            
             <div className="flex items-center gap-2">
-              <Avatar className="h-8 w-8 border-2 border-primary">
-                <AvatarImage src={userProfile?.photoURL || ""} />
-                <AvatarFallback>
-                  {userProfile?.username?.charAt(0).toUpperCase() || "A"}
-                </AvatarFallback>
-              </Avatar>
-              <span className="font-medium">
-                {userProfile?.username}
-              </span>
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={() => window.location.href = `/profile/${userProfile?.uid}`}
+              >
+                <Avatar className="h-8 w-8 border-2 border-primary">
+                  <AvatarImage src={userProfile?.photoURL || ""} />
+                  <AvatarFallback>
+                    {userProfile?.username?.charAt(0).toUpperCase() || "A"}
+                  </AvatarFallback>
+                </Avatar>
+                <span className="font-medium ml-2">
+                  {userProfile?.username}
+                </span>
+              </Button>
             </div>
             
             <Button variant="ghost" size="sm" onClick={handleLogout}>
@@ -190,11 +230,12 @@ export default function AdminPanel() {
         )}
         
         {/* Tab Content */}
-        <Tabs defaultValue="users">
+        <Tabs defaultValue="users" className="container py-6 space-y-6">
           <TabsList>
             <TabsTrigger value="users">Users</TabsTrigger>
+            <TabsTrigger value="rooms">Chat Rooms</TabsTrigger>
           </TabsList>
-          
+
           <TabsContent value="users" className="p-0 pt-4">
             <Card>
               <CardHeader>
@@ -261,8 +302,118 @@ export default function AdminPanel() {
               </CardContent>
             </Card>
           </TabsContent>
-        </Tabs>
-      </div>
+
+        <TabsContent value="rooms">
+          <Card>
+            <CardHeader>
+              <CardTitle>Chat Rooms</CardTitle>
+              <CardDescription>Manage chat rooms and their members</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex justify-between mb-4">
+                <Button
+                  variant="default"
+                  onClick={() => setShowRoomModal(true)}
+                >
+                  <PlusCircle className="h-4 w-4 mr-2" />
+                  Create Room
+                </Button>
+              </div>
+
+              <div className="rounded-md border">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Room Name</TableHead>
+                      <TableHead>Members</TableHead>
+                      <TableHead>Created By</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {rooms.map((room) => (
+                      <TableRow key={room.id}>
+                        <TableCell>{room.name}</TableCell>
+                        <TableCell>{room.members.length} members</TableCell>
+                        <TableCell>{room.createdBy}</TableCell>
+                        <TableCell>
+                          <div className="flex gap-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => navigateToRoom(room.id)}
+                            >
+                              <MessageSquare className="h-4 w-4 mr-2" />
+                              Join
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setSelectedRoom(room)}
+                            >
+                              <Users className="h-4 w-4 mr-2" />
+                              Add Members
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                    {rooms.length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={4} className="text-center py-4">
+                          No rooms found
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      {/* Add members modal */}
+      {selectedRoom && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center">
+          <div className="bg-white p-6 rounded-lg w-96">
+            <h2 className="text-xl font-semibold mb-4">Add Members to {selectedRoom.name}</h2>
+            <div className="max-h-60 overflow-y-auto mb-4">
+              {users.map((user) => (
+                <div key={user.uid} className="flex items-center gap-2 p-2">
+                  <input
+                    type="checkbox"
+                    checked={selectedUsers.includes(user.uid)}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        setSelectedUsers([...selectedUsers, user.uid]);
+                      } else {
+                        setSelectedUsers(selectedUsers.filter(id => id !== user.uid));
+                      }
+                    }}
+                  />
+                  <Avatar className="h-8 w-8">
+                    <AvatarImage src={user.photoURL || ""} />
+                    <AvatarFallback>
+                      {user.username?.charAt(0).toUpperCase() || "U"}
+                    </AvatarFallback>
+                  </Avatar>
+                  <span>{user.username}</span>
+                </div>
+              ))}
+            </div>
+            <div className="flex justify-between">
+              <Button variant="outline" onClick={() => {
+                setSelectedRoom(null);
+                setSelectedUsers([]);
+              }}>
+                Cancel
+              </Button>
+              <Button onClick={handleAddUsersToRoom}>Add Selected Users</Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
