@@ -361,8 +361,7 @@ export const getActiveUsers = async (): Promise<UserProfile[]> => {
   }
 };
 
-// Function to create a chat room (group chat)
-export const createChatRoom = async (roomName: string, createdBy: string = 'admin') => {
+export const createChatRoom = async (roomName: string, createdBy: string) => {
   try {
     const chatRoomsRef = collection(db, 'chatRooms');
     const newChatRoom = {
@@ -379,6 +378,47 @@ export const createChatRoom = async (roomName: string, createdBy: string = 'admi
     return docRef.id;
   } catch (error) {
     console.error("Error creating chat room:", error);
+    throw error;
+  }
+};
+
+export const getAllChatRooms = async () => {
+  try {
+    const chatRoomsRef = collection(db, 'chatRooms');
+    const querySnapshot = await getDocs(chatRoomsRef);
+    
+    const rooms: any[] = [];
+    querySnapshot.forEach((doc) => {
+      rooms.push({
+        id: doc.id,
+        ...doc.data()
+      });
+    });
+    
+    return rooms;
+  } catch (error) {
+    console.error("Error getting chat rooms:", error);
+    throw error;
+  }
+};
+
+export const getFriendsList = async (userId: string) => {
+  try {
+    const userRef = doc(db, 'users', userId);
+    const userDoc = await getDoc(userRef);
+    
+    if (!userDoc.exists()) return [];
+    
+    const userData = userDoc.data();
+    const friendIds = userData.friends || [];
+    
+    const friendProfiles = await Promise.all(
+      friendIds.map((friendId: string) => getUserProfile(friendId))
+    );
+    
+    return friendProfiles.filter((profile): profile is UserProfile => profile !== null);
+  } catch (error) {
+    console.error("Error getting friends list:", error);
     throw error;
   }
 };

@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { Navigate, Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -8,9 +7,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { getActiveUsers, createChatRoom } from "@/lib/chat-service";
+import { getActiveUsers, createChatRoom, getAllChatRooms } from "@/lib/chat-service";
 import { UserProfile } from "@/contexts/AuthContext";
 import { LogOut, Users, MessageSquare, PlusCircle } from "lucide-react";
+import ProfileEditModal from "@/components/profile/ProfileEditModal";
 
 interface ChatRoom {
   id: string;
@@ -30,6 +30,7 @@ export default function AdminPanel() {
   const [rooms, setRooms] = useState<ChatRoom[]>([]);
   const [selectedRoom, setSelectedRoom] = useState<ChatRoom | null>(null);
   const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
+  const [showProfileModal, setShowProfileModal] = useState(false);
 
   // Redirect if user is not logged in or not an admin
   if (!currentUser) {
@@ -60,6 +61,19 @@ export default function AdminPanel() {
     return () => clearInterval(interval);
   }, []);
 
+  useEffect(() => {
+    const fetchRooms = async () => {
+      try {
+        const roomsData = await getAllChatRooms();
+        setRooms(roomsData);
+      } catch (error) {
+        console.error("Error fetching rooms:", error);
+      }
+    };
+
+    fetchRooms();
+  }, []);
+
   const handleLogout = async () => {
     try {
       await logout();
@@ -69,12 +83,14 @@ export default function AdminPanel() {
   };
 
   const handleCreateRoom = async () => {
-    if (!newRoomName) return; // If room name is empty, do nothing
+    if (!newRoomName || !currentUser) return;
 
     try {
-      await createChatRoom(newRoomName); // Create room in Firebase
-      setNewRoomName(""); // Clear the room name
-      setShowRoomModal(false); // Close modal
+      await createChatRoom(newRoomName, currentUser.uid);
+      const updatedRooms = await getAllChatRooms();
+      setRooms(updatedRooms);
+      setNewRoomName("");
+      setShowRoomModal(false);
     } catch (error) {
       console.error("Error creating room:", error);
     }
@@ -120,23 +136,21 @@ export default function AdminPanel() {
               </Button>
             </Link>
             
-            <div className="flex items-center gap-2">
-              <Button 
-                variant="ghost" 
-                size="sm" 
-                onClick={() => window.location.href = `/profile/${userProfile?.uid}`}
-              >
-                <Avatar className="h-8 w-8 border-2 border-primary">
-                  <AvatarImage src={userProfile?.photoURL || ""} />
-                  <AvatarFallback>
-                    {userProfile?.username?.charAt(0).toUpperCase() || "A"}
-                  </AvatarFallback>
-                </Avatar>
-                <span className="font-medium ml-2">
-                  {userProfile?.username}
-                </span>
-              </Button>
-            </div>
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              onClick={() => setShowProfileModal(true)}
+            >
+              <Avatar className="h-8 w-8 border-2 border-primary">
+                <AvatarImage src={userProfile?.photoURL || ""} />
+                <AvatarFallback>
+                  {userProfile?.username?.charAt(0).toUpperCase() || "A"}
+                </AvatarFallback>
+              </Avatar>
+              <span className="font-medium ml-2">
+                {userProfile?.username}
+              </span>
+            </Button>
             
             <Button variant="ghost" size="sm" onClick={handleLogout}>
               <LogOut className="h-4 w-4 mr-2" /> Logout
@@ -416,6 +430,12 @@ export default function AdminPanel() {
           </div>
         )}
       </div>
+      
+      {/* Profile Edit Modal */}
+      <ProfileEditModal 
+        isOpen={showProfileModal} 
+        onClose={() => setShowProfileModal(false)} 
+      />
     </div>
   );
 }

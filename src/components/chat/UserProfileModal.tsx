@@ -76,10 +76,15 @@ export default function UserProfileModal({ userId, isOpen, onClose, onStartPriva
     try {
       await acceptFriendRequest(currentUser.uid, userProfile.uid);
       setIsFriend(true);
+      setHasSentRequest(false); // Clear the request status
       toast({
         title: "Friend request accepted",
         description: `You are now friends with ${userProfile.username}`,
       });
+      
+      // Refresh the user profile to get updated friend status
+      const updatedProfile = await getUserProfile(userProfile.uid);
+      setUserProfile(updatedProfile);
     } catch (error) {
       console.error("Error accepting friend request:", error);
       toast({
