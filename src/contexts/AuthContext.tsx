@@ -10,7 +10,7 @@ import {
 } from 'firebase/auth';
 import { auth, googleProvider, db } from '@/lib/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { getDefaultGroup } from "@/lib/chat-service";
+import { getDefaultGroup } from "@/lib/services/rooms";
 
 interface AuthContextType {
   currentUser: User | null;
