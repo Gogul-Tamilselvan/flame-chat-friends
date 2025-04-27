@@ -26,7 +26,7 @@ export default function MessageInput({ isPrivate = false, receiverId }: MessageI
         message,
         currentUser.uid,
         userProfile?.username || currentUser.displayName || "Anonymous",
-        userProfile?.photoURL || currentUser.photoURL || undefined,
+        userProfile?.photoURL || currentUser.photoURL || null,
         isPrivate,
         receiverId
       );
@@ -74,7 +74,7 @@ export default function MessageInput({ isPrivate = false, receiverId }: MessageI
           imageDataUrl,
           currentUser.uid,
           userProfile?.username || currentUser.displayName || "Anonymous",
-          userProfile?.photoURL || currentUser.photoURL || undefined,
+          userProfile?.photoURL || currentUser.photoURL || null,
           isPrivate,
           receiverId
         );

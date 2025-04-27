@@ -1,5 +1,5 @@
-import { db } from "@/lib/firebase";
-import { Message } from "@/components/chat/ChatMessage";
+
+import { db, storage } from "@/lib/firebase";
 import { UserProfile } from "@/contexts/AuthContext";
 import { 
   collection, 
@@ -16,8 +16,22 @@ import {
   arrayRemove,
   getDocs,
   where,
-  setDoc
+  setDoc,
+  Timestamp
 } from "firebase/firestore";
+import { ref, uploadString, getDownloadURL } from "firebase/storage";
+
+// Define the Message type here and export it
+export interface Message {
+  id: string;
+  text?: string;
+  imageUrl?: string;
+  senderId: string;
+  senderName?: string;
+  senderPhotoURL?: string | null;
+  timestamp?: Timestamp;
+  // Add any other fields that might be in messages
+}
 
 interface DefaultGroupSettings {
   defaultGroupId: string;
@@ -110,6 +124,19 @@ export const getAllChatRooms = async (): Promise<ChatRoom[]> => {
   }
 };
 
+// Function to create a new chat room
+export const createChatRoom = async (roomName: string) => {
+  try {
+    await addDoc(collection(db, "chatRooms"), {
+      name: roomName,
+      createdAt: serverTimestamp(),
+    });
+  } catch (error) {
+    console.error("Error creating chat room:", error);
+    throw error;
+  }
+};
+
 // Function to send a new message to a group chat
 export const sendMessage = async (text: string, senderUsername: string, senderPhotoURL: string | null, senderId: string) => {
   try {
@@ -126,27 +153,103 @@ export const sendMessage = async (text: string, senderUsername: string, senderPh
   }
 };
 
-// Function to send a new message to a private chat
-export const sendPrivateMessage = async (
+// Add the missing functions for text and image messages
+export const sendTextMessage = async (
   text: string,
-  senderUsername: string,
-  senderPhotoURL: string | null,
   senderId: string,
-  receiverId: string
+  senderName: string,
+  senderPhotoURL?: string | null,
+  isPrivate: boolean = false,
+  receiverId?: string
 ) => {
   try {
-    const chatRoomId =
-      senderId < receiverId ? `${senderId}_${receiverId}` : `${receiverId}_${senderId}`;
-
-    await addDoc(collection(db, "privateChats", chatRoomId, "messages"), {
-      text,
-      senderUsername,
-      senderId,
-      senderPhotoURL,
-      createdAt: serverTimestamp(),
-    });
+    if (isPrivate && receiverId) {
+      // Send to private chat
+      const chatRoomId =
+        senderId < receiverId ? `${senderId}_${receiverId}` : `${receiverId}_${senderId}`;
+      
+      await addDoc(collection(db, "privateChats", chatRoomId, "messages"), {
+        text,
+        senderId,
+        senderName,
+        senderPhotoURL,
+        timestamp: serverTimestamp(),
+      });
+    } else {
+      // Send to group chat
+      await addDoc(collection(db, "messages"), {
+        text,
+        senderId,
+        senderName,
+        senderPhotoURL,
+        timestamp: serverTimestamp(),
+      });
+    }
   } catch (error) {
-    console.error("Error sending private message:", error);
+    console.error("Error sending text message:", error);
+    throw error;
+  }
+};
+
+export const sendImageMessage = async (
+  imageDataUrl: string,
+  senderId: string,
+  senderName: string,
+  senderPhotoURL?: string | null,
+  isPrivate: boolean = false,
+  receiverId?: string
+) => {
+  try {
+    // Upload image to storage
+    const imageRef = ref(storage, `chat-images/${Date.now()}`);
+    await uploadString(imageRef, imageDataUrl, 'data_url');
+    const imageUrl = await getDownloadURL(imageRef);
+    
+    if (isPrivate && receiverId) {
+      // Send to private chat
+      const chatRoomId =
+        senderId < receiverId ? `${senderId}_${receiverId}` : `${receiverId}_${senderId}`;
+      
+      await addDoc(collection(db, "privateChats", chatRoomId, "messages"), {
+        imageUrl,
+        senderId,
+        senderName,
+        senderPhotoURL,
+        timestamp: serverTimestamp(),
+      });
+    } else {
+      // Send to group chat
+      await addDoc(collection(db, "messages"), {
+        imageUrl,
+        senderId,
+        senderName,
+        senderPhotoURL,
+        timestamp: serverTimestamp(),
+      });
+    }
+  } catch (error) {
+    console.error("Error sending image message:", error);
+    throw error;
+  }
+};
+
+// Function to download image
+export const downloadImage = async (imageUrl: string, filename: string) => {
+  try {
+    const response = await fetch(imageUrl);
+    const blob = await response.blob();
+    
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.style.display = 'none';
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    window.URL.revokeObjectURL(url);
+    document.body.removeChild(a);
+  } catch (error) {
+    console.error("Error downloading image:", error);
     throw error;
   }
 };
@@ -165,6 +268,24 @@ export const getActiveUsers = async (): Promise<UserProfile[]> => {
     return users;
   } catch (error) {
     console.error("Error getting active users:", error);
+    throw error;
+  }
+};
+
+// Function to get all users including admins
+export const getAllUsers = async (): Promise<UserProfile[]> => {
+  try {
+    const usersRef = collection(db, "users");
+    const querySnapshot = await getDocs(usersRef);
+    
+    const users: UserProfile[] = querySnapshot.docs.map(doc => ({
+      uid: doc.id,
+      ...doc.data(),
+    })) as UserProfile[];
+    
+    return users;
+  } catch (error) {
+    console.error("Error getting all users:", error);
     throw error;
   }
 };
@@ -252,8 +373,13 @@ export const getFriendsList = async (userId: string): Promise<UserProfile[]> => 
     if (userDoc.exists() && userDoc.data().friends) {
       const friendIds = userDoc.data().friends as string[];
       
-      // Fetch all friend documents in one go
-      const q = query(collection(db, "users"), where("__name__", "in", friendIds.map(id => `users/${id}`)));
+      if (friendIds.length === 0) {
+        return [];
+      }
+      
+      // Fetch all friend documents
+      const usersRef = collection(db, "users");
+      const q = query(usersRef, where("__name__", "in", friendIds));
       const querySnapshot = await getDocs(q);
 
       const friends: UserProfile[] = querySnapshot.docs.map(doc => ({
