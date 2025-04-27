@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { Navigate, Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -230,7 +231,7 @@ export default function AdminPanel() {
         )}
         
         {/* Tab Content */}
-        <Tabs defaultValue="users" className="container py-6 space-y-6">
+        <Tabs defaultValue="users" className="space-y-6">
           <TabsList>
             <TabsTrigger value="users">Users</TabsTrigger>
             <TabsTrigger value="rooms">Chat Rooms</TabsTrigger>
@@ -303,117 +304,118 @@ export default function AdminPanel() {
             </Card>
           </TabsContent>
 
-        <TabsContent value="rooms">
-          <Card>
-            <CardHeader>
-              <CardTitle>Chat Rooms</CardTitle>
-              <CardDescription>Manage chat rooms and their members</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="flex justify-between mb-4">
-                <Button
-                  variant="default"
-                  onClick={() => setShowRoomModal(true)}
-                >
-                  <PlusCircle className="h-4 w-4 mr-2" />
-                  Create Room
-                </Button>
-              </div>
-
-              <div className="rounded-md border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Room Name</TableHead>
-                      <TableHead>Members</TableHead>
-                      <TableHead>Created By</TableHead>
-                      <TableHead>Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {rooms.map((room) => (
-                      <TableRow key={room.id}>
-                        <TableCell>{room.name}</TableCell>
-                        <TableCell>{room.members.length} members</TableCell>
-                        <TableCell>{room.createdBy}</TableCell>
-                        <TableCell>
-                          <div className="flex gap-2">
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => navigateToRoom(room.id)}
-                            >
-                              <MessageSquare className="h-4 w-4 mr-2" />
-                              Join
-                            </Button>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => setSelectedRoom(room)}
-                            >
-                              <Users className="h-4 w-4 mr-2" />
-                              Add Members
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                    {rooms.length === 0 && (
-                      <TableRow>
-                        <TableCell colSpan={4} className="text-center py-4">
-                          No rooms found
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
-
-      {/* Add members modal */}
-      {selectedRoom && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center">
-          <div className="bg-white p-6 rounded-lg w-96">
-            <h2 className="text-xl font-semibold mb-4">Add Members to {selectedRoom.name}</h2>
-            <div className="max-h-60 overflow-y-auto mb-4">
-              {users.map((user) => (
-                <div key={user.uid} className="flex items-center gap-2 p-2">
-                  <input
-                    type="checkbox"
-                    checked={selectedUsers.includes(user.uid)}
-                    onChange={(e) => {
-                      if (e.target.checked) {
-                        setSelectedUsers([...selectedUsers, user.uid]);
-                      } else {
-                        setSelectedUsers(selectedUsers.filter(id => id !== user.uid));
-                      }
-                    }}
-                  />
-                  <Avatar className="h-8 w-8">
-                    <AvatarImage src={user.photoURL || ""} />
-                    <AvatarFallback>
-                      {user.username?.charAt(0).toUpperCase() || "U"}
-                    </AvatarFallback>
-                  </Avatar>
-                  <span>{user.username}</span>
+          <TabsContent value="rooms">
+            <Card>
+              <CardHeader>
+                <CardTitle>Chat Rooms</CardTitle>
+                <CardDescription>Manage chat rooms and their members</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="flex justify-between mb-4">
+                  <Button
+                    variant="default"
+                    onClick={() => setShowRoomModal(true)}
+                  >
+                    <PlusCircle className="h-4 w-4 mr-2" />
+                    Create Room
+                  </Button>
                 </div>
-              ))}
-            </div>
-            <div className="flex justify-between">
-              <Button variant="outline" onClick={() => {
-                setSelectedRoom(null);
-                setSelectedUsers([]);
-              }}>
-                Cancel
-              </Button>
-              <Button onClick={handleAddUsersToRoom}>Add Selected Users</Button>
+
+                <div className="rounded-md border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Room Name</TableHead>
+                        <TableHead>Members</TableHead>
+                        <TableHead>Created By</TableHead>
+                        <TableHead>Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {rooms.map((room) => (
+                        <TableRow key={room.id}>
+                          <TableCell>{room.name}</TableCell>
+                          <TableCell>{room.members.length} members</TableCell>
+                          <TableCell>{room.createdBy}</TableCell>
+                          <TableCell>
+                            <div className="flex gap-2">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => navigateToRoom(room.id)}
+                              >
+                                <MessageSquare className="h-4 w-4 mr-2" />
+                                Join
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setSelectedRoom(room)}
+                              >
+                                <Users className="h-4 w-4 mr-2" />
+                                Add Members
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                      {rooms.length === 0 && (
+                        <TableRow>
+                          <TableCell colSpan={4} className="text-center py-4">
+                            No rooms found
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+
+        {/* Add members modal */}
+        {selectedRoom && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center">
+            <div className="bg-white p-6 rounded-lg w-96">
+              <h2 className="text-xl font-semibold mb-4">Add Members to {selectedRoom.name}</h2>
+              <div className="max-h-60 overflow-y-auto mb-4">
+                {users.map((user) => (
+                  <div key={user.uid} className="flex items-center gap-2 p-2">
+                    <input
+                      type="checkbox"
+                      checked={selectedUsers.includes(user.uid)}
+                      onChange={(e) => {
+                        if (e.target.checked) {
+                          setSelectedUsers([...selectedUsers, user.uid]);
+                        } else {
+                          setSelectedUsers(selectedUsers.filter(id => id !== user.uid));
+                        }
+                      }}
+                    />
+                    <Avatar className="h-8 w-8">
+                      <AvatarImage src={user.photoURL || ""} />
+                      <AvatarFallback>
+                        {user.username?.charAt(0).toUpperCase() || "U"}
+                      </AvatarFallback>
+                    </Avatar>
+                    <span>{user.username}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="flex justify-between">
+                <Button variant="outline" onClick={() => {
+                  setSelectedRoom(null);
+                  setSelectedUsers([]);
+                }}>
+                  Cancel
+                </Button>
+                <Button onClick={handleAddUsersToRoom}>Add Selected Users</Button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }
