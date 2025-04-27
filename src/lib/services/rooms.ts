@@ -50,37 +50,10 @@ export const createChatRoom = async (roomName: string, creator: { uid: string, u
   }
 };
 
-// Set default group ID
-export const setDefaultGroup = async (groupId: string) => {
+// Add user to room
+export const addUserToRoom = async (roomId: string, user: any) => {
   try {
-    await setDoc(doc(db, "settings", "defaultGroup"), {
-      defaultGroupId: groupId,
-    });
-  } catch (error) {
-    console.error("Error setting default group:", error);
-    throw error;
-  }
-};
-
-// Get default group ID
-export const getDefaultGroup = async (): Promise<string | null> => {
-  try {
-    const settingsDoc = await getDoc(doc(db, "settings", "defaultGroup"));
-    if (settingsDoc.exists()) {
-      return settingsDoc.data().defaultGroupId;
-    }
-    return null;
-  } catch (error) {
-    console.error("Error getting default group:", error);
-    throw error;
-  }
-};
-
-// Add a user to a chat room
-export const addUserToRoom = async (roomId: string, user: { uid: string; username: string; email: string }) => {
-  try {
-    const roomRef = doc(db, "chatRooms", roomId);
-    await updateDoc(roomRef, {
+    await updateDoc(doc(db, "chatRooms", roomId), {
       users: arrayUnion(user),
     });
   } catch (error) {
@@ -89,11 +62,10 @@ export const addUserToRoom = async (roomId: string, user: { uid: string; usernam
   }
 };
 
-// Remove a user from a chat room
-export const removeUserFromRoom = async (roomId: string, user: { uid: string; username: string; email: string }) => {
+// Remove user from room
+export const removeUserFromRoom = async (roomId: string, user: any) => {
   try {
-    const roomRef = doc(db, "chatRooms", roomId);
-    await updateDoc(roomRef, {
+    await updateDoc(doc(db, "chatRooms", roomId), {
       users: arrayRemove(user),
     });
   } catch (error) {
@@ -102,7 +74,7 @@ export const removeUserFromRoom = async (roomId: string, user: { uid: string; us
   }
 };
 
-// Delete a chat room
+// Delete chat room
 export const deleteRoom = async (roomId: string) => {
   try {
     await deleteDoc(doc(db, "chatRooms", roomId));
