@@ -1,6 +1,5 @@
-
 import { db } from "@/lib/firebase";
-import { ChatRoom, DefaultGroupSettings } from "../types/chat";
+import { ChatRoom } from "../types/chat";
 import { 
   collection, 
   getDocs,
@@ -18,7 +17,8 @@ export const getAllChatRooms = async (): Promise<ChatRoom[]> => {
     
     const chatRooms: ChatRoom[] = querySnapshot.docs.map(doc => ({
       id: doc.id,
-      name: doc.data().name
+      name: doc.data().name,
+      createdBy: doc.data().createdBy,
     }));
     
     return chatRooms;
@@ -28,10 +28,15 @@ export const getAllChatRooms = async (): Promise<ChatRoom[]> => {
   }
 };
 
-export const createChatRoom = async (roomName: string) => {
+export const createChatRoom = async (roomName: string, createdBy: { uid: string; username: string; email: string }) => {
   try {
     await addDoc(collection(db, "chatRooms"), {
       name: roomName,
+      createdBy: {
+        uid: createdBy.uid,
+        username: createdBy.username,
+        email: createdBy.email,
+      },
       createdAt: serverTimestamp(),
     });
   } catch (error) {
