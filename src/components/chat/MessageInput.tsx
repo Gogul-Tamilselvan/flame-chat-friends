@@ -3,7 +3,7 @@ import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/AuthContext";
-import { sendTextMessage, sendImageMessage } from "@/lib/chat-service";
+import { sendTextMessage, sendImageMessage } from "@/lib/services";
 import { Image, Send } from "lucide-react";
 
 interface MessageInputProps {

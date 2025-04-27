@@ -1,3 +1,4 @@
+
 import { useState, useEffect, useRef } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -11,7 +12,13 @@ import { useToast } from "@/components/ui/use-toast";
 import ChatMessage from "@/components/chat/ChatMessage";
 import MessageInput from "@/components/chat/MessageInput";
 import UserProfileModal from "@/components/chat/UserProfileModal";
-import { Message, listenToGroupMessages, listenToPrivateMessages, getActiveUsers, getUserProfile } from "@/lib/chat-service";
+import { Message } from "@/lib/types/chat";
+import { 
+  listenToGroupMessages, 
+  listenToPrivateMessages, 
+  getActiveUsers, 
+  getUserProfile 
+} from "@/lib/services";
 import { UserProfile as UserProfileType } from "@/contexts/AuthContext";
 import { LogOut, Bell } from "lucide-react";
 

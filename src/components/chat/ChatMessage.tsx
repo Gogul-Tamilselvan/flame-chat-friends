@@ -4,7 +4,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
-import { Message, downloadImage } from "@/lib/chat-service";
+import { Message } from "@/lib/types/chat";
+import { downloadImage } from "@/lib/services";
 import { formatDistanceToNow } from "date-fns";
 import { Download } from "lucide-react";
 

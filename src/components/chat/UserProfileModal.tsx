@@ -4,7 +4,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/contexts/AuthContext";
-import { getUserProfile, sendFriendRequest, acceptFriendRequest, declineFriendRequest } from "@/lib/chat-service";
+import { getUserProfile, sendFriendRequest, acceptFriendRequest, declineFriendRequest } from "@/lib/services";
 import { UserProfile } from "@/contexts/AuthContext";
 import { Badge } from "@/components/ui/badge";
 import { Mail, MessageCircle, UserPlus, Check, X } from "lucide-react";

@@ -1,9 +1,10 @@
+
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { getActiveUsers, getAllChatRooms, getAllUsers } from "@/lib/chat-service";
+import { getActiveUsers, getAllChatRooms, getAllUsers } from "@/lib/services";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import DefaultGroupSettings from "@/components/admin/DefaultGroupSettings";

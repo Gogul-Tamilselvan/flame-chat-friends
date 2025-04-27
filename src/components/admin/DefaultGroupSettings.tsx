@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { setDefaultGroup, getDefaultGroup, getAllChatRooms } from "@/lib/chat-service";
+import { setDefaultGroup, getDefaultGroup, getAllChatRooms } from "@/lib/services";
 import { toast } from "@/hooks/use-toast";
 
 interface Room {
