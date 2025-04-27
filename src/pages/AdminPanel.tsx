@@ -1,12 +1,21 @@
 import { useEffect, useState } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { getActiveUsers, getAllChatRooms, getAllUsers, createChatRoom } from "@/lib/services"; // <-- createChatRoom added here
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import DefaultGroupSettings from "@/components/admin/DefaultGroupSettings";
+
+import { 
+  getActiveUsers, 
+  getAllChatRooms, 
+  getAllUsers, 
+  addUserToRoom, 
+  removeUserFromRoom, 
+  deleteRoom, 
+  getDefaultGroup 
+} from "@/lib/services/room"; // assuming all updated services are here
 
 export default function AdminPanel() {
   const { currentUser, isAdmin, logout } = useAuth();
@@ -17,8 +26,7 @@ export default function AdminPanel() {
   const [rooms, setRooms] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const [newRoomName, setNewRoomName] = useState("");
-  const [creatingRoom, setCreatingRoom] = useState(false);
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (!currentUser || !isAdmin) {
@@ -46,26 +54,6 @@ export default function AdminPanel() {
     fetchData();
   }, [currentUser, isAdmin]);
 
-  const handleCreateRoom = async () => {
-    if (!newRoomName.trim()) return;
-
-    setCreatingRoom(true);
-    try {
-      await createChatRoom(newRoomName.trim(), {
-        uid: currentUser.uid,
-        username: currentUser.username,
-        email: currentUser.email,
-      });
-      setNewRoomName("");
-      const allRooms = await getAllChatRooms();
-      setRooms(allRooms);
-    } catch (error) {
-      console.error("Error creating room:", error);
-    } finally {
-      setCreatingRoom(false);
-    }
-  };
-
   if (!currentUser) {
     return <Navigate to="/admin-login" replace />;
   }
@@ -78,12 +66,74 @@ export default function AdminPanel() {
     return <div>Loading...</div>;
   }
 
+  const handleAddUser = async (roomId: string) => {
+    const email = prompt("Enter user email to add:");
+    if (!email) return;
+    const user = users.find((u: any) => u.email === email);
+    if (!user) {
+      alert("User not found");
+      return;
+    }
+    try {
+      await addUserToRoom(roomId, {
+        uid: user.uid,
+        username: user.username,
+        email: user.email,
+      });
+      const updatedRooms = await getAllChatRooms();
+      setRooms(updatedRooms);
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  const handleRemoveUser = async (roomId: string, user: any) => {
+    try {
+      await removeUserFromRoom(roomId, {
+        uid: user.uid,
+        username: user.username,
+        email: user.email,
+      });
+      const updatedRooms = await getAllChatRooms();
+      setRooms(updatedRooms);
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  const handleDeleteRoom = async (roomId: string) => {
+    if (!window.confirm("Are you sure you want to delete this room?")) return;
+    try {
+      await deleteRoom(roomId);
+      const updatedRooms = await getAllChatRooms();
+      setRooms(updatedRooms);
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  const handleGoToDefaultGroup = async () => {
+    try {
+      const groupId = await getDefaultGroup();
+      if (groupId) {
+        navigate(`/chat/${groupId}`);
+      } else {
+        alert("Default group is not set yet!");
+      }
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-r from-gray-50 to-gray-100">
       <header className="bg-white shadow">
         <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8 flex justify-between items-center">
           <h1 className="text-3xl font-bold text-gray-900">Admin Dashboard</h1>
-          <Button variant="destructive" onClick={() => logout()}>Logout</Button>
+          <div className="flex gap-4">
+            <Button onClick={handleGoToDefaultGroup}>Go to Default Group Chat</Button>
+            <Button variant="destructive" onClick={() => logout()}>Logout</Button>
+          </div>
         </div>
       </header>
 
@@ -117,27 +167,6 @@ export default function AdminPanel() {
           </Card>
         </div>
 
-        {/* Create Room Form */}
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle>Create New Chat Room</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                placeholder="Enter room name"
-                value={newRoomName}
-                onChange={(e) => setNewRoomName(e.target.value)}
-                className="flex-1 px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-              <Button onClick={handleCreateRoom} disabled={creatingRoom}>
-                {creatingRoom ? "Creating..." : "Create"}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-
         <div className="container py-6 space-y-6">
           <DefaultGroupSettings />
         </div>
@@ -145,40 +174,44 @@ export default function AdminPanel() {
         <div className="grid grid-cols-1 gap-4">
           <Card>
             <CardHeader>
-              <CardTitle>User List</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ScrollArea className="h-[400px] w-full">
-                <div className="divide-y divide-gray-200">
-                  {users.map((user: any) => (
-                    <div key={user.uid} className="py-2">
-                      <div className="flex items-center space-x-4">
-                        <Avatar className="h-8 w-8">
-                          <AvatarImage src={user.photoURL || ""} alt={user.username} />
-                          <AvatarFallback>{user.username?.charAt(0).toUpperCase() || "U"}</AvatarFallback>
-                        </Avatar>
-                        <div>
-                          <p className="text-sm font-medium text-gray-900">{user.username}</p>
-                          <p className="text-sm text-gray-500">{user.email}</p>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </ScrollArea>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
               <CardTitle>Chat Rooms</CardTitle>
             </CardHeader>
             <CardContent>
-              <ScrollArea className="h-[400px] w-full">
+              <ScrollArea className="h-[600px] w-full">
                 <div className="divide-y divide-gray-200">
                   {rooms.map((room: any) => (
-                    <div key={room.id} className="py-2">
-                      <p className="text-sm font-medium text-gray-900">{room.name}</p>
+                    <div key={room.id} className="py-4 space-y-2">
+                      <p className="text-lg font-bold">{room.name}</p>
+                      <p className="text-sm text-gray-600">
+                        Created by: {room.createdBy?.username || "Unknown"} ({room.createdBy?.email})
+                      </p>
+                      <p className="text-xs text-gray-400">
+                        Created at: {room.createdAt?.toDate().toLocaleString() || "Unknown"}
+                      </p>
+
+                      {/* User List */}
+                      <div className="mt-2 space-y-1">
+                        <p className="font-semibold text-sm">Users:</p>
+                        {room.users?.length > 0 ? (
+                          room.users.map((user: any) => (
+                            <div key={user.uid} className="flex justify-between items-center">
+                              <span className="text-sm">{user.username}</span>
+                              <Button size="sm" variant="destructive" onClick={() => handleRemoveUser(room.id, user)}>
+                                Remove
+                              </Button>
+                            </div>
+                          ))
+                        ) : (
+                          <p className="text-xs text-gray-400">No users yet</p>
+                        )}
+                      </div>
+
+                      {/* Actions */}
+                      <div className="flex gap-2 mt-3">
+                        <Button size="sm" onClick={() => navigate(`/chat/${room.id}`)}>Open Chat</Button>
+                        <Button size="sm" variant="outline" onClick={() => handleAddUser(room.id)}>Add User</Button>
+                        <Button size="sm" variant="destructive" onClick={() => handleDeleteRoom(room.id)}>Delete Room</Button>
+                      </div>
                     </div>
                   ))}
                 </div>
