@@ -360,3 +360,25 @@ export const getActiveUsers = async (): Promise<UserProfile[]> => {
     throw error;
   }
 };
+
+// Function to create a chat room (group chat)
+export const createChatRoom = async (roomName: string, createdBy: string = 'admin') => {
+  try {
+    const chatRoomsRef = collection(db, 'chatRooms');
+    const newChatRoom = {
+      name: roomName,
+      type: 'group',
+      createdBy,
+      createdAt: serverTimestamp(),
+      members: [createdBy],
+      lastMessage: null,
+      lastActivity: serverTimestamp()
+    };
+    
+    const docRef = await addDoc(chatRoomsRef, newChatRoom);
+    return docRef.id;
+  } catch (error) {
+    console.error("Error creating chat room:", error);
+    throw error;
+  }
+};

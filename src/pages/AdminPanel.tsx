@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -150,7 +151,7 @@ export default function AdminPanel() {
         
         <div className="flex justify-between">
           <Button
-            variant="primary"
+            variant="default"
             className="w-full sm:w-48"
             onClick={() => setShowRoomModal(true)}
           >
