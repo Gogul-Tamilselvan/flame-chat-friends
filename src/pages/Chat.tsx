@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useRef } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -12,17 +11,11 @@ import { useToast } from "@/components/ui/use-toast";
 import ChatMessage from "@/components/chat/ChatMessage";
 import MessageInput from "@/components/chat/MessageInput";
 import UserProfileModal from "@/components/chat/UserProfileModal";
-import { Message } from "@/lib/types/chat";
-import { 
-  listenToGroupMessages, 
-  listenToPrivateMessages, 
-  getActiveUsers, 
-  getUserProfile 
-} from "@/lib/services";
-import { UserProfile as UserProfileType } from "@/contexts/AuthContext";
+import { Message, UserProfileType } from "@/lib/types/chat";
+import { listenToGroupMessages, listenToPrivateMessages, sendGroupMessage, sendPrivateMessage, getActiveUsers, getUserProfile } from "@/lib/services";
 import { LogOut, Bell } from "lucide-react";
 
-export default function Chat() {
+const Chat: React.FC = () => {
   const { currentUser, userProfile, logout, isAdmin } = useAuth();
   const [groupMessages, setGroupMessages] = useState<Message[]>([]);
   const [privateMessages, setPrivateMessages] = useState<Message[]>([]);
@@ -34,43 +27,37 @@ export default function Chat() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const navigate = useNavigate();
-  
-  // Moving conditional returns after all hooks have been initialized
-  // to prevent React hook errors
-  
+
   useEffect(() => {
-    // Only run if user is logged in
     if (!currentUser) return;
-    
+
     // Listen to group messages
     const unsubscribeGroup = listenToGroupMessages((messages) => {
       setGroupMessages(messages);
     });
-    
+
     // Get active users
     const fetchActiveUsers = async () => {
       try {
         const users = await getActiveUsers();
-        // Filter out current user
         if (currentUser) {
-          setActiveUsers(users.filter(user => user.uid !== currentUser.uid));
+          setActiveUsers(users.filter((user) => user.uid !== currentUser.uid));
         }
       } catch (error) {
         console.error("Error fetching active users:", error);
       }
     };
-    
+
     fetchActiveUsers();
-    
+
     return () => {
       unsubscribeGroup();
     };
   }, [currentUser]);
-  
-  // Set up private chat listener when a user is selected
+
   useEffect(() => {
     if (!currentUser || !privateChatUser) return;
-    
+
     const unsubscribePrivate = listenToPrivateMessages(
       currentUser.uid,
       privateChatUser.uid,
@@ -78,28 +65,27 @@ export default function Chat() {
         setPrivateMessages(messages);
       }
     );
-    
+
     return () => {
       unsubscribePrivate();
     };
   }, [currentUser, privateChatUser]);
-  
-  // Auto-scroll to bottom when new messages arrive
+
   useEffect(() => {
     scrollToBottom();
   }, [groupMessages, privateMessages, activeTab]);
-  
+
   const scrollToBottom = () => {
     if (messagesEndRef.current) {
       messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
     }
   };
-  
+
   const handleUserClick = (userId: string) => {
     setSelectedUserId(userId);
     setShowUserProfile(true);
   };
-  
+
   const handleStartPrivateChat = async (userId: string) => {
     try {
       const user = await getUserProfile(userId);
@@ -122,13 +108,13 @@ export default function Chat() {
       });
     }
   };
-  
+
   const handleClosePrivateChat = () => {
     setPrivateMessages([]);
     setPrivateChatUser(null);
     setActiveTab("group");
   };
-  
+
   const handleLogout = async () => {
     try {
       await logout();
@@ -142,30 +128,26 @@ export default function Chat() {
     }
   };
 
-  // Add new function to handle profile click
   const handleProfileClick = () => {
     if (currentUser) {
       navigate(`/profile/${currentUser.uid}`);
     }
   };
-  
-  // Handle admin dashboard navigation
+
   const handleAdminClick = () => {
     navigate('/admin');
   };
-  
-  // Redirect if user is not logged in or doesn't have a profile
+
   if (!currentUser) {
     return <Navigate to="/" replace />;
   }
-  
+
   if (!userProfile?.username) {
     return <Navigate to="/profile-setup" replace />;
   }
-  
-  // Count unread friend requests
+
   const friendRequestCount = userProfile?.friendRequests?.length || 0;
-  
+
   return (
     <div className="flex h-screen flex-col">
       <header className="border-b bg-card">
@@ -173,7 +155,7 @@ export default function Chat() {
           <div className="flex items-center gap-2">
             <h1 className="text-xl font-bold text-primary">FlameChat</h1>
           </div>
-          
+
           <div className="flex items-center gap-3">
             {isAdmin && (
               <Button 
@@ -184,7 +166,7 @@ export default function Chat() {
                 Admin Dashboard
               </Button>
             )}
-            
+
             {friendRequestCount > 0 && (
               <div className="relative">
                 <Button 
@@ -202,7 +184,7 @@ export default function Chat() {
                 </Button>
               </div>
             )}
-            
+
             <div className="flex items-center gap-2">
               <Button 
                 variant="ghost" 
@@ -220,17 +202,15 @@ export default function Chat() {
                 </span>
               </Button>
             </div>
-            
+
             <Button variant="ghost" size="icon" onClick={handleLogout}>
               <LogOut className="h-5 w-5" />
             </Button>
           </div>
         </div>
       </header>
-      
-      {/* Main content */}
+
       <div className="flex flex-1 overflow-hidden">
-        {/* Users sidebar */}
         <aside className="w-64 border-r bg-sidebar hidden md:block">
           <div className="p-3">
             <h2 className="font-semibold text-lg mb-2">Active Users</h2>
@@ -260,10 +240,8 @@ export default function Chat() {
             </ScrollArea>
           </div>
         </aside>
-        
-        {/* Chat area */}
+
         <div className="flex-1 flex flex-col">
-          {/* Chat tabs */}
           <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col">
             <div className="px-4 pt-2">
               <TabsList className="grid w-full">
@@ -275,34 +253,30 @@ export default function Chat() {
                 )}
               </TabsList>
             </div>
-            
-            {/* Group chat content */}
-            <TabsContent value="group" className="flex-1 flex flex-col m-0 p-0 data-[state=active]:flex-1">
+
+            <TabsContent value="group" className="flex-1 flex flex-col m-0 p-0">
               <ScrollArea className="flex-1 p-4">
                 {groupMessages.length === 0 ? (
                   <div className="h-full flex items-center justify-center text-muted-foreground">
                     No messages yet. Start the conversation!
                   </div>
                 ) : (
-                  <div>
-                    {groupMessages.map((msg) => (
-                      <ChatMessage
-                        key={msg.id}
-                        message={msg}
-                        onUserClick={handleUserClick}
-                      />
-                    ))}
-                    <div ref={messagesEndRef} />
-                  </div>
+                  groupMessages.map((msg) => (
+                    <ChatMessage
+                      key={msg.id}
+                      message={msg}
+                      onUserClick={handleUserClick}
+                    />
+                  ))
                 )}
+                <div ref={messagesEndRef} />
               </ScrollArea>
               <Separator />
-              <MessageInput />
+              <MessageInput sendMessage={sendGroupMessage} />
             </TabsContent>
-            
-            {/* Private chat content */}
+
             {privateChatUser && (
-              <TabsContent value="private" className="flex-1 flex flex-col m-0 p-0 data-[state=active]:flex-1">
+              <TabsContent value="private" className="flex-1 flex flex-col m-0 p-0">
                 <div className="p-2 border-b flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Avatar className="h-7 w-7">
@@ -323,36 +297,32 @@ export default function Chat() {
                       No messages yet. Start the conversation!
                     </div>
                   ) : (
-                    <div>
-                      {privateMessages.map((msg) => (
-                        <ChatMessage
-                          key={msg.id}
-                          message={msg}
-                          onUserClick={handleUserClick}
-                        />
-                      ))}
-                      <div ref={messagesEndRef} />
-                    </div>
+                    privateMessages.map((msg) => (
+                      <ChatMessage
+                        key={msg.id}
+                        message={msg}
+                        onUserClick={handleUserClick}
+                      />
+                    ))
                   )}
+                  <div ref={messagesEndRef} />
                 </ScrollArea>
                 <Separator />
-                <MessageInput 
-                  isPrivate={true} 
-                  receiverId={privateChatUser.uid} 
-                />
+                <MessageInput sendMessage={sendPrivateMessage} />
               </TabsContent>
             )}
           </Tabs>
         </div>
       </div>
-      
-      {/* User profile modal */}
-      <UserProfileModal
-        userId={selectedUserId}
-        isOpen={showUserProfile}
-        onClose={() => setShowUserProfile(false)}
-        onStartPrivateChat={handleStartPrivateChat}
-      />
+
+      {showUserProfile && (
+        <UserProfileModal
+          userId={selectedUserId}
+          onClose={() => setShowUserProfile(false)}
+        />
+      )}
     </div>
   );
-}
+};
+
+export default Chat;
