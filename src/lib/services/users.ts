@@ -1,27 +1,48 @@
-
 import { db } from "@/lib/firebase";
 import { UserProfile } from "@/contexts/AuthContext";
 import { 
-  collection, 
-  doc,
-  getDoc,
-  updateDoc,
-  arrayUnion,
-  arrayRemove,
-  getDocs,
+  ref, 
+  get, 
+  set, 
+  update, 
+  onValue, 
+  off,
   query,
-  where
-} from "firebase/firestore";
+  orderByChild,
+  equalTo
+} from "firebase/database";
 
+/**
+ * Helper function to transform Firebase Realtime Database snapshot to UserProfile
+ */
+const snapshotToUserProfile = (snapshot: any, id?: string): UserProfile | null => {
+  if (!snapshot.exists()) return null;
+  
+  const data = snapshot.val();
+  return {
+    uid: id || snapshot.key,
+    ...data
+  };
+};
+
+/**
+ * Get all active users (online users)
+ */
 export const getActiveUsers = async (): Promise<UserProfile[]> => {
   try {
-    const usersRef = collection(db, "users");
-    const querySnapshot = await getDocs(usersRef);
+    const usersQuery = query(
+      ref(db, "users"),
+      orderByChild("status"),
+      equalTo("online")
+    );
     
-    const users: UserProfile[] = querySnapshot.docs.map(doc => ({
-      uid: doc.id,
-      ...doc.data(),
-    })) as UserProfile[];
+    const snapshot = await get(usersQuery);
+    const users: UserProfile[] = [];
+    
+    snapshot.forEach((childSnapshot) => {
+      const user = snapshotToUserProfile(childSnapshot);
+      if (user) users.push(user);
+    });
     
     return users;
   } catch (error) {
@@ -30,15 +51,18 @@ export const getActiveUsers = async (): Promise<UserProfile[]> => {
   }
 };
 
+/**
+ * Get all users in the system
+ */
 export const getAllUsers = async (): Promise<UserProfile[]> => {
   try {
-    const usersRef = collection(db, "users");
-    const querySnapshot = await getDocs(usersRef);
+    const snapshot = await get(ref(db, "users"));
+    const users: UserProfile[] = [];
     
-    const users: UserProfile[] = querySnapshot.docs.map(doc => ({
-      uid: doc.id,
-      ...doc.data(),
-    })) as UserProfile[];
+    snapshot.forEach((childSnapshot) => {
+      const user = snapshotToUserProfile(childSnapshot);
+      if (user) users.push(user);
+    });
     
     return users;
   } catch (error) {
@@ -47,33 +71,45 @@ export const getAllUsers = async (): Promise<UserProfile[]> => {
   }
 };
 
+/**
+ * Get a specific user's profile
+ */
 export const getUserProfile = async (userId: string): Promise<UserProfile | null> => {
   try {
-    const userRef = doc(db, "users", userId);
-    const docSnapshot = await getDoc(userRef);
-    
-    if (docSnapshot.exists()) {
-      return {
-        uid: docSnapshot.id,
-        ...docSnapshot.data(),
-      } as UserProfile;
-    } else {
-      return null;
-    }
+    const snapshot = await get(ref(db, `users/${userId}`));
+    return snapshotToUserProfile(snapshot, userId);
   } catch (error) {
     console.error("Error getting user profile:", error);
     throw error;
   }
 };
 
+/**
+ * Listen to user profile changes in real-time
+ */
+export const listenToUserProfile = (
+  userId: string,
+  callback: (user: UserProfile | null) => void
+) => {
+  const userRef = ref(db, `users/${userId}`);
+  
+  const unsubscribe = onValue(userRef, (snapshot) => {
+    callback(snapshotToUserProfile(snapshot, userId));
+  });
+  
+  return () => off(userRef, 'value', unsubscribe);
+};
+
+/**
+ * Send a friend request
+ */
 export const sendFriendRequest = async (
   senderId: string,
   receiverId: string
 ): Promise<void> => {
   try {
-    const userRef = doc(db, "users", receiverId);
-    await updateDoc(userRef, {
-      friendRequests: arrayUnion(senderId),
+    await update(ref(db, `users/${receiverId}/friendRequests`), {
+      [senderId]: true
     });
   } catch (error) {
     console.error("Error sending friend request:", error);
@@ -81,35 +117,41 @@ export const sendFriendRequest = async (
   }
 };
 
+/**
+ * Accept a friend request
+ */
 export const acceptFriendRequest = async (
   userId: string,
   friendId: string
 ): Promise<void> => {
   try {
-    const userRef = doc(db, "users", userId);
-    await updateDoc(userRef, {
-      friends: arrayUnion(friendId),
-      friendRequests: arrayRemove(friendId),
-    });
-
-    const friendRef = doc(db, "users", friendId);
-    await updateDoc(friendRef, {
-      friends: arrayUnion(userId),
-    });
+    const updates: Record<string, any> = {};
+    
+    // Remove from friend requests
+    updates[`users/${userId}/friendRequests/${friendId}`] = null;
+    updates[`users/${friendId}/friendRequests/${userId}`] = null;
+    
+    // Add to friends list
+    updates[`users/${userId}/friends/${friendId}`] = true;
+    updates[`users/${friendId}/friends/${userId}`] = true;
+    
+    await update(ref(db), updates);
   } catch (error) {
     console.error("Error accepting friend request:", error);
     throw error;
   }
 };
 
+/**
+ * Decline a friend request
+ */
 export const declineFriendRequest = async (
   userId: string,
   friendId: string
 ): Promise<void> => {
   try {
-    const userRef = doc(db, "users", userId);
-    await updateDoc(userRef, {
-      friendRequests: arrayRemove(friendId),
+    await update(ref(db, `users/${userId}/friendRequests`), {
+      [friendId]: null
     });
   } catch (error) {
     console.error("Error declining friend request:", error);
@@ -117,33 +159,83 @@ export const declineFriendRequest = async (
   }
 };
 
+/**
+ * Remove a friend
+ */
+export const removeFriend = async (
+  userId: string,
+  friendId: string
+): Promise<void> => {
+  try {
+    const updates: Record<string, any> = {};
+    updates[`users/${userId}/friends/${friendId}`] = null;
+    updates[`users/${friendId}/friends/${userId}`] = null;
+    
+    await update(ref(db), updates);
+  } catch (error) {
+    console.error("Error removing friend:", error);
+    throw error;
+  }
+};
+
+/**
+ * Get a user's friends list
+ */
 export const getFriendsList = async (userId: string): Promise<UserProfile[]> => {
   try {
-    const userRef = doc(db, "users", userId);
-    const userDoc = await getDoc(userRef);
-
-    if (userDoc.exists() && userDoc.data().friends) {
-      const friendIds = userDoc.data().friends as string[];
-      
-      if (friendIds.length === 0) {
-        return [];
-      }
-      
-      const usersRef = collection(db, "users");
-      const q = query(usersRef, where("__name__", "in", friendIds));
-      const querySnapshot = await getDocs(q);
-
-      const friends: UserProfile[] = querySnapshot.docs.map(doc => ({
-        uid: doc.id,
-        ...doc.data(),
-      })) as UserProfile[];
-
-      return friends;
-    } else {
-      return [];
+    const userRef = ref(db, `users/${userId}`);
+    const snapshot = await get(userRef);
+    
+    if (!snapshot.exists()) return [];
+    
+    const userData = snapshot.val();
+    if (!userData.friends) return [];
+    
+    const friendIds = Object.keys(userData.friends);
+    if (friendIds.length === 0) return [];
+    
+    const friends: UserProfile[] = [];
+    
+    // Get each friend's profile
+    for (const friendId of friendIds) {
+      const friendSnapshot = await get(ref(db, `users/${friendId}`));
+      const friend = snapshotToUserProfile(friendSnapshot, friendId);
+      if (friend) friends.push(friend);
     }
+    
+    return friends;
   } catch (error) {
     console.error("Error getting friends list:", error);
     throw error;
   }
+};
+
+/**
+ * Listen to friends list changes in real-time
+ */
+export const listenToFriendsList = (
+  userId: string,
+  callback: (friends: UserProfile[]) => void
+) => {
+  const friendsRef = ref(db, `users/${userId}/friends`);
+  
+  const unsubscribe = onValue(friendsRef, async (snapshot) => {
+    if (!snapshot.exists()) {
+      callback([]);
+      return;
+    }
+    
+    const friendIds = Object.keys(snapshot.val());
+    const friends: UserProfile[] = [];
+    
+    for (const friendId of friendIds) {
+      const friendSnapshot = await get(ref(db, `users/${friendId}`));
+      const friend = snapshotToUserProfile(friendSnapshot, friendId);
+      if (friend) friends.push(friend);
+    }
+    
+    callback(friends);
+  });
+  
+  return () => off(friendsRef, 'value', unsubscribe);
 };
