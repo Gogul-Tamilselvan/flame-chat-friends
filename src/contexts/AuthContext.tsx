@@ -1,4 +1,3 @@
-
 import { createContext, useContext, useEffect, useState } from 'react';
 import { 
   User, 
@@ -11,6 +10,7 @@ import {
 } from 'firebase/auth';
 import { auth, googleProvider, db } from '@/lib/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { getDefaultGroup } from "@/lib/chat-service";
 
 interface AuthContextType {
   currentUser: User | null;
@@ -65,6 +65,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             const userData = userDoc.data() as Omit<UserProfile, 'uid'>;
             setUserProfile({ uid: user.uid, ...userData });
             setIsAdmin(userData.isAdmin === true);
+            
+            // Check for default group and redirect if needed
+            const defaultGroupId = await getDefaultGroup();
+            if (defaultGroupId) {
+              window.location.href = `/chat?room=${defaultGroupId}`;
+            }
           } else {
             // If the user document doesn't exist but the user is authenticated
             // They might have signed in with Google for the first time

@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useRef } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -17,7 +16,7 @@ import { UserProfile as UserProfileType } from "@/contexts/AuthContext";
 import { LogOut, Bell } from "lucide-react";
 
 export default function Chat() {
-  const { currentUser, userProfile, logout } = useAuth();
+  const { currentUser, userProfile, logout, isAdmin } = useAuth();
   const [groupMessages, setGroupMessages] = useState<Message[]>([]);
   const [privateMessages, setPrivateMessages] = useState<Message[]>([]);
   const [activeTab, setActiveTab] = useState<string>("group");
@@ -134,6 +133,13 @@ export default function Chat() {
       });
     }
   };
+
+  // Add new function to handle profile click
+  const handleProfileClick = () => {
+    if (currentUser) {
+      window.location.href = `/profile/${currentUser.uid}`;
+    }
+  };
   
   // Redirect if user is not logged in or doesn't have a profile
   if (!currentUser) {
@@ -149,7 +155,6 @@ export default function Chat() {
   
   return (
     <div className="flex h-screen flex-col">
-      {/* Header */}
       <header className="border-b bg-card">
         <div className="container px-4 py-3 flex justify-between items-center">
           <div className="flex items-center gap-2">
@@ -157,6 +162,16 @@ export default function Chat() {
           </div>
           
           <div className="flex items-center gap-3">
+            {isAdmin && (
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => window.location.href = '/admin'}
+              >
+                Admin Dashboard
+              </Button>
+            )}
+            
             {friendRequestCount > 0 && (
               <Button 
                 variant="ghost" 
@@ -174,15 +189,21 @@ export default function Chat() {
             )}
             
             <div className="flex items-center gap-2">
-              <Avatar className="h-8 w-8 border-2 border-primary">
-                <AvatarImage src={userProfile?.photoURL || ""} />
-                <AvatarFallback>
-                  {userProfile?.username?.charAt(0).toUpperCase() || "U"}
-                </AvatarFallback>
-              </Avatar>
-              <span className="font-medium truncate max-w-[100px] hidden sm:block">
-                {userProfile?.username}
-              </span>
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={handleProfileClick}
+              >
+                <Avatar className="h-8 w-8 border-2 border-primary">
+                  <AvatarImage src={userProfile?.photoURL || ""} />
+                  <AvatarFallback>
+                    {userProfile?.username?.charAt(0).toUpperCase() || "U"}
+                  </AvatarFallback>
+                </Avatar>
+                <span className="font-medium truncate max-w-[100px] hidden sm:block">
+                  {userProfile?.username}
+                </span>
+              </Button>
             </div>
             
             <Button variant="ghost" size="icon" onClick={handleLogout}>
