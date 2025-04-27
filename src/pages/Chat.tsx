@@ -1,3 +1,4 @@
+
 import { useState, useEffect, useRef } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -27,16 +28,13 @@ export default function Chat() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   
-  // Redirect if user is not logged in or doesn't have a profile
-  if (!currentUser) {
-    return <Navigate to="/" replace />;
-  }
-  
-  if (!userProfile?.username) {
-    return <Navigate to="/profile-setup" replace />;
-  }
+  // Moving conditional returns after all hooks have been initialized
+  // to prevent React hook errors
   
   useEffect(() => {
+    // Only run if user is logged in
+    if (!currentUser) return;
+    
     // Listen to group messages
     const unsubscribeGroup = listenToGroupMessages((messages) => {
       setGroupMessages(messages);
@@ -47,7 +45,9 @@ export default function Chat() {
       try {
         const users = await getActiveUsers();
         // Filter out current user
-        setActiveUsers(users.filter(user => user.uid !== currentUser.uid));
+        if (currentUser) {
+          setActiveUsers(users.filter(user => user.uid !== currentUser.uid));
+        }
       } catch (error) {
         console.error("Error fetching active users:", error);
       }
@@ -134,6 +134,15 @@ export default function Chat() {
       });
     }
   };
+  
+  // Redirect if user is not logged in or doesn't have a profile
+  if (!currentUser) {
+    return <Navigate to="/" replace />;
+  }
+  
+  if (!userProfile?.username) {
+    return <Navigate to="/profile-setup" replace />;
+  }
   
   // Count unread friend requests
   const friendRequestCount = userProfile?.friendRequests?.length || 0;
