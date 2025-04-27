@@ -1,10 +1,9 @@
-
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { getActiveUsers, getAllChatRooms, getAllUsers } from "@/lib/services";
+import { getActiveUsers, getAllChatRooms, getAllUsers, createChatRoom } from "@/lib/services"; // <-- createChatRoom added here
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import DefaultGroupSettings from "@/components/admin/DefaultGroupSettings";
@@ -17,6 +16,9 @@ export default function AdminPanel() {
   const [users, setUsers] = useState([]);
   const [rooms, setRooms] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  const [newRoomName, setNewRoomName] = useState("");
+  const [creatingRoom, setCreatingRoom] = useState(false);
 
   useEffect(() => {
     if (!currentUser || !isAdmin) {
@@ -43,6 +45,26 @@ export default function AdminPanel() {
 
     fetchData();
   }, [currentUser, isAdmin]);
+
+  const handleCreateRoom = async () => {
+    if (!newRoomName.trim()) return;
+
+    setCreatingRoom(true);
+    try {
+      await createChatRoom(newRoomName.trim(), {
+        uid: currentUser.uid,
+        username: currentUser.username,
+        email: currentUser.email,
+      });
+      setNewRoomName("");
+      const allRooms = await getAllChatRooms();
+      setRooms(allRooms);
+    } catch (error) {
+      console.error("Error creating room:", error);
+    } finally {
+      setCreatingRoom(false);
+    }
+  };
 
   if (!currentUser) {
     return <Navigate to="/admin-login" replace />;
@@ -94,7 +116,28 @@ export default function AdminPanel() {
             </CardContent>
           </Card>
         </div>
-        
+
+        {/* Create Room Form */}
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle>Create New Chat Room</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                placeholder="Enter room name"
+                value={newRoomName}
+                onChange={(e) => setNewRoomName(e.target.value)}
+                className="flex-1 px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+              <Button onClick={handleCreateRoom} disabled={creatingRoom}>
+                {creatingRoom ? "Creating..." : "Create"}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
         <div className="container py-6 space-y-6">
           <DefaultGroupSettings />
         </div>
